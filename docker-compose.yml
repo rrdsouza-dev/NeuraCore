@@ -1,0 +1,23 @@
+services:
+  neuracore:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      NEURACORE_OLLAMA_BASE_URL: http://ollama:11434
+      NEURACORE_SESSION_DATABASE_PATH: /data/sessoes.db
+    volumes:
+      - neuracore-data:/data
+    depends_on:
+      - ollama
+    restart: unless-stopped
+
+  ollama:
+    image: ollama/ollama:latest
+    volumes:
+      - ollama-data:/root/.ollama
+    restart: unless-stopped
+
+volumes:
+  neuracore-data:
+  ollama-data:

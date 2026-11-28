@@ -58,6 +58,14 @@ Em ambientes que exigem proteção, defina `NEURACORE_API_KEY`. Nesse caso, envi
 neuracore serve
 ```
 
+### Com Docker
+
+```powershell
+docker compose up --build
+```
+
+Depois, instale um modelo no Ollama com `docker compose exec ollama ollama pull llama3`.
+
 Endpoints principais:
 
 - `GET /health` — verifica se a aplicação está respondendo.
