@@ -8,8 +8,12 @@ from neuracore.queue.policies import Priority
 class InferenceRequest(BaseModel):
     """Solicitação mínima para geração de texto."""
 
-    prompt: str = Field(min_length=1)
-    model: str = Field(min_length=1)
+    prompt: str = Field(
+        min_length=1,
+        max_length=100_000,
+        description="Texto enviado ao modelo, limitado para proteger memória e latência.",
+    )
+    model: str = Field(min_length=1, max_length=200)
     priority: Priority = Priority.NORMAL
     session_id: str | None = None
 

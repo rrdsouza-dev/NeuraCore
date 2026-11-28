@@ -58,3 +58,17 @@ def test_inference_recusa_recursos_acima_do_limite() -> None:
         response = client.post("/v1/inference", json={"model": "teste", "prompt": "Olá"})
 
     assert response.status_code == 503
+
+
+def test_inference_recusa_prompt_excessivo() -> None:
+    with TestClient(create_app(InferenceEngine(BackendDeTeste()))) as client:
+        response = client.post("/v1/inference", json={"model": "teste", "prompt": "x" * 100001})
+
+    assert response.status_code == 422
+
+
+def test_inference_recusa_nome_de_modelo_excessivo() -> None:
+    with TestClient(create_app(InferenceEngine(BackendDeTeste()))) as client:
+        response = client.post("/v1/inference", json={"model": "x" * 201, "prompt": "Olá"})
+
+    assert response.status_code == 422
