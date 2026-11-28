@@ -23,4 +23,5 @@ class Settings(BaseSettings):
     session_max_messages: int = 100
     rate_limit_requests: int = 120
     rate_limit_window_seconds: float = 60.0
+    max_request_body_bytes: int = 1_048_576
     model_config = SettingsConfigDict(env_prefix="NEURACORE_", env_file=".env", extra="ignore")

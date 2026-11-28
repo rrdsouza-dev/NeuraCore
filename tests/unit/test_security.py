@@ -43,3 +43,18 @@ def test_request_id_invalido_e_substituido() -> None:
 
     assert response.status_code == 200
     assert response.headers["X-Request-ID"] != "x\nperigoso"
+
+
+def test_api_recusa_corpo_acima_do_limite_antes_do_parse() -> None:
+    app = create_app(
+        InferenceEngine(BackendDeTeste()),
+        settings=Settings(max_request_body_bytes=32),
+    )
+    with TestClient(app) as client:
+        response = client.post(
+            "/v1/inference",
+            content='{"model":"teste","prompt":"Olá"}',
+            headers={"Content-Length": "33", "Content-Type": "application/json"},
+        )
+
+    assert response.status_code == 413

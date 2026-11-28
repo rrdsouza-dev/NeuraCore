@@ -52,6 +52,8 @@ Para configurar um fallback compatível com OpenAI, defina `NEURACORE_FALLBACK_B
 
 Em ambientes que exigem proteção, defina `NEURACORE_API_KEY`. Nesse caso, envie a mesma chave no cabeçalho `X-API-Key`.
 
+Por padrão, a API aceita até 120 requisições por minuto por origem e corpos de até 1 MiB. Esses limites podem ser ajustados com `NEURACORE_RATE_LIMIT_REQUESTS`, `NEURACORE_RATE_LIMIT_WINDOW_SECONDS` e `NEURACORE_MAX_REQUEST_BODY_BYTES`.
+
 ## Executando a API
 
 ```powershell

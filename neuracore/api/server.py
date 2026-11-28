@@ -61,6 +61,17 @@ def create_app(
         request_id = (
             candidate if len(candidate) <= 128 and candidate.isprintable() else str(uuid4())
         )
+        content_length = request.headers.get("content-length")
+        if content_length is not None:
+            try:
+                body_size = int(content_length)
+            except ValueError:
+                body_size = runtime_settings.max_request_body_bytes + 1
+            if body_size > runtime_settings.max_request_body_bytes:
+                return JSONResponse(
+                    status_code=413,
+                    content={"detail": "Corpo da requisição excede o limite permitido"},
+                )
         client_key = request.client.host if request.client is not None else "desconhecido"
         if not rate_limiter.allow(client_key):
             return JSONResponse(
