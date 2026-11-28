@@ -5,8 +5,10 @@ from contextlib import asynccontextmanager
 from uuid import uuid4
 
 from fastapi import FastAPI, Request, Response
+from fastapi.responses import JSONResponse
 
 from neuracore.api.routes import create_router
+from neuracore.api.security import InMemoryRateLimiter
 from neuracore.core.config import Settings
 from neuracore.inference.engine import InferenceEngine, create_default_engine
 from neuracore.inference.sessions import SessionStore, SQLiteSessionStore
@@ -45,15 +47,33 @@ def create_app(
             session_store.close()
 
     application = FastAPI(title="NeuraCore", version="0.1.0", lifespan=lifespan)
+    rate_limiter = InMemoryRateLimiter(
+        runtime_settings.rate_limit_requests,
+        runtime_settings.rate_limit_window_seconds,
+    )
 
     @application.middleware("http")
     async def request_id_middleware(
         request: Request,
         call_next: Callable[[Request], Awaitable[Response]],
     ) -> Response:
-        request_id = request.headers.get("X-Request-ID", str(uuid4()))
+        candidate = request.headers.get("X-Request-ID", "")
+        request_id = (
+            candidate if len(candidate) <= 128 and candidate.isprintable() else str(uuid4())
+        )
+        client_key = request.client.host if request.client is not None else "desconhecido"
+        if not rate_limiter.allow(client_key):
+            return JSONResponse(
+                status_code=429,
+                content={"detail": "Limite de requisições excedido"},
+                headers={"Retry-After": str(int(runtime_settings.rate_limit_window_seconds))},
+            )
         response = await call_next(request)
         response.headers["X-Request-ID"] = request_id
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers["Cache-Control"] = "no-store"
         return response
 
     application.include_router(
