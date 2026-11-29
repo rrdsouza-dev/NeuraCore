@@ -15,6 +15,10 @@ security_rejections = Counter(
     "Requisições rejeitadas por proteções da borda.",
     ["reason"],
 )
+authentication_failures = Counter(
+    "neuracore_authentication_failures_total",
+    "Tentativas rejeitadas por chave de API inválida.",
+)
 
 
 def render_metrics() -> bytes:

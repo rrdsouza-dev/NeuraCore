@@ -19,3 +19,4 @@ def test_metrics_expoe_formato_prometheus() -> None:
     assert "neuracore_inference_requests_total" in response.text
     assert "neuracore_inference_duration_seconds" in response.text
     assert "neuracore_security_rejections_total" in response.text
+    assert "neuracore_authentication_failures_total" in response.text

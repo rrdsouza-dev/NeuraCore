@@ -22,3 +22,8 @@ def test_api_exige_chave_quando_configurada() -> None:
 
     assert sem_chave.status_code == 401
     assert com_chave.status_code == 200
+
+    with TestClient(app) as client:
+        invalida = client.get("/health", headers={"X-API-Key": "errada"})
+
+    assert invalida.status_code == 401

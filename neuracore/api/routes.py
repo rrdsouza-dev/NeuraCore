@@ -13,6 +13,7 @@ from neuracore.inference.requests import InferenceRequest, InferenceResponse
 from neuracore.inference.sessions import Session, SessionMessage, SessionStore
 from neuracore.monitoring.diagnostics import DiagnosticsSnapshot, collect_diagnostics
 from neuracore.monitoring.metrics import (
+    authentication_failures,
     inference_duration_seconds,
     inference_requests,
     render_metrics,
@@ -38,6 +39,7 @@ def create_router(
         if api_key is not None and (
             x_api_key is None or not secrets.compare_digest(x_api_key, api_key)
         ):
+            authentication_failures.inc()
             raise HTTPException(status_code=401, detail="Chave de API inválida")
 
     router = APIRouter(dependencies=[Depends(authorize)])
