@@ -1,5 +1,6 @@
 """Central application configuration."""
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -25,3 +26,23 @@ class Settings(BaseSettings):
     rate_limit_window_seconds: float = 60.0
     max_request_body_bytes: int = 1_048_576
     model_config = SettingsConfigDict(env_prefix="NEURACORE_", env_file=".env", extra="ignore")
+
+    @model_validator(mode="after")
+    def validate_positive_limits(self) -> "Settings":
+        positive = (
+            self.ollama_timeout_seconds,
+            self.inference_queue_max_size,
+            self.inference_queue_workers,
+            self.ollama_retry_attempts,
+            self.ollama_circuit_failure_threshold,
+            self.ollama_circuit_recovery_seconds,
+            self.session_max_messages,
+            self.rate_limit_requests,
+            self.rate_limit_window_seconds,
+            self.max_request_body_bytes,
+        )
+        if any(value <= 0 for value in positive):
+            raise ValueError("Os limites de configuração devem ser positivos")
+        if self.ollama_retry_delay_seconds < 0:
+            raise ValueError("O atraso de retry não pode ser negativo")
+        return self
