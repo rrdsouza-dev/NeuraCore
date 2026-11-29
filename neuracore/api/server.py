@@ -12,6 +12,7 @@ from neuracore.api.security import InMemoryRateLimiter
 from neuracore.core.config import Settings
 from neuracore.inference.engine import InferenceEngine, create_default_engine
 from neuracore.inference.sessions import SessionStore, SQLiteSessionStore
+from neuracore.monitoring.metrics import security_rejections
 from neuracore.queue.engine import InferenceQueue
 
 
@@ -57,6 +58,14 @@ def create_app(
         request: Request,
         call_next: Callable[[Request], Awaitable[Response]],
     ) -> Response:
+        def rejected_response(status_code: int, detail: str, **headers: str) -> JSONResponse:
+            response = JSONResponse(status_code=status_code, content={"detail": detail})
+            response.headers.update(headers)
+            response.headers["X-Content-Type-Options"] = "nosniff"
+            response.headers["X-Frame-Options"] = "DENY"
+            response.headers["Cache-Control"] = "no-store"
+            return response
+
         candidate = request.headers.get("X-Request-ID", "")
         request_id = (
             candidate if len(candidate) <= 128 and candidate.isprintable() else str(uuid4())
@@ -68,16 +77,18 @@ def create_app(
             except ValueError:
                 body_size = runtime_settings.max_request_body_bytes + 1
             if body_size > runtime_settings.max_request_body_bytes:
-                return JSONResponse(
-                    status_code=413,
-                    content={"detail": "Corpo da requisição excede o limite permitido"},
+                security_rejections.labels(reason="corpo_excessivo").inc()
+                return rejected_response(
+                    413,
+                    "Corpo da requisição excede o limite permitido",
                 )
         client_key = request.client.host if request.client is not None else "desconhecido"
         if not rate_limiter.allow(client_key):
-            return JSONResponse(
-                status_code=429,
-                content={"detail": "Limite de requisições excedido"},
-                headers={"Retry-After": str(int(runtime_settings.rate_limit_window_seconds))},
+            security_rejections.labels(reason="taxa_excedida").inc()
+            return rejected_response(
+                429,
+                "Limite de requisições excedido",
+                **{"Retry-After": str(int(runtime_settings.rate_limit_window_seconds))},
             )
         response = await call_next(request)
         response.headers["X-Request-ID"] = request_id

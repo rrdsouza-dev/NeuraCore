@@ -35,6 +35,7 @@ def test_api_aplica_limite_e_cabecalhos_de_seguranca() -> None:
     assert first.headers["X-Frame-Options"] == "DENY"
     assert second.status_code == 429
     assert second.headers["Retry-After"] == "60"
+    assert second.headers["X-Content-Type-Options"] == "nosniff"
 
 
 def test_request_id_invalido_e_substituido() -> None:

@@ -10,6 +10,11 @@ inference_duration_seconds = Histogram(
     "neuracore_inference_duration_seconds",
     "Duração das solicitações de inferência em segundos.",
 )
+security_rejections = Counter(
+    "neuracore_security_rejections_total",
+    "Requisições rejeitadas por proteções da borda.",
+    ["reason"],
+)
 
 
 def render_metrics() -> bytes:
